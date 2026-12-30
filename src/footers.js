@@ -50,3 +50,16 @@ export function startFooterRefresh(everyMs = 30 * 60_000) {
 export function allFooters() {
   return `${siteFooter()}\n${ring}\n${pit}`;
 }
+
+/**
+ * The front page with the live footers in it. The c0mpute copy is normally published with the
+ * <!--FOOTERS--> placeholder, but a copy pushed from the built ./site has the footers of that day
+ * baked in and would keep them for good, so that block (site footer to the page script) is replaced too.
+ */
+export function withFooters(html) {
+  if (html.includes('<!--FOOTERS-->')) return html.replace('<!--FOOTERS-->', () => allFooters());
+  const from = html.indexOf('<div class="site-footer">');
+  const to = html.lastIndexOf('<script src="app.js"></script>');
+  if (from < 0 || to < from) return html;
+  return `${html.slice(0, from)}${allFooters()}\n${html.slice(to)}`;
+}

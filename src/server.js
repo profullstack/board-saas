@@ -7,7 +7,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createArchive } from './archive.js';
 import { openDb } from './db.js';
-import { allFooters, startFooterRefresh } from './footers.js';
+import { startFooterRefresh, withFooters } from './footers.js';
 import { createLive } from './live.js';
 import { createModel } from './llm.js';
 import { createClaudeModel } from './claude.js';
@@ -388,7 +388,7 @@ export function createApp({ env = process.env, db, model, freeModel, c0mpute: c0
 
   function localFile(path) {
     let body = readFileSync(join(localDir, path.slice(1)), 'utf8');
-    if (path === '/index.html') body = body.replace('<!--FOOTERS-->', allFooters());
+    if (path === '/index.html') body = withFooters(body);
     return body;
   }
 
@@ -399,8 +399,8 @@ export function createApp({ env = process.env, db, model, freeModel, c0mpute: c0
       try {
         const r = await fetchImpl(siteUrl + path.slice(1), { signal: AbortSignal.timeout(5000) });
         if (r.ok) {
-          // A copy published with the placeholder gets the live footers here, like the local build.
-          const body = path === '/index.html' ? (await r.text()).replace('<!--FOOTERS-->', allFooters()) : await r.text();
+          // The published copy gets the live footers here, like the local build.
+          const body = path === '/index.html' ? withFooters(await r.text()) : await r.text();
           // Only a copy that is really ours: the gateway can answer 200 with its own pages.
           if (path !== '/index.html' || body.includes('Board as a Service')) {
             cache.set(path, { body, until: Date.now() + 5 * 60_000 });
